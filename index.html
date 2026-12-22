@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rising Water</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0d1b2a;color:#f1f5f9;padding:10px}
+#app{max-width:720px;margin:auto}
+h1{color:#7dd3fc;font-size:25px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+#room{position:relative;background:#d9b98a;color:#2b1a0e;border-radius:14px;overflow:hidden;min-height:430px;padding:14px;border:4px solid #5b3d22}
+#water{position:absolute;left:0;right:0;bottom:0;background:#1d8fd166;border-top:4px solid #7dd3fc;pointer-events:none;transition:height .5s}
+#content{position:relative;text-align:center}
+button{font:inherit;cursor:pointer;border:2px solid #2b1a0e;border-radius:10px;background:#fff7e8;color:#2b1a0e;padding:10px;font-weight:600}
+button.on{background:#86efac}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.big{font-size:34px;display:block}
+#note{min-height:44px;margin:8px 0;font-weight:700}
+input{font:inherit;font-size:24px;width:140px;text-align:center;padding:6px;border-radius:8px;border:2px solid #2b1a0e}
+p{margin:8px 0}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="bar"><h1>🌊 Rising Water</h1><b id="hud"></b></div>
+ <div id="room"><div id="content"></div><div id="water"></div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const TIME=240;
+let t,level=0,live=false,hints;
+const note=m=>$("note").textContent=m;
+function screen(h){$("content").innerHTML=h+'<div id="note" aria-live="polite"></div>'}
+function hud(){$("hud").textContent=live?`Room ${level}/4 · 💧 ${Math.round(100-t/TIME*100)}%`:"";$("water").style.height=(live?(1-t/TIME)*100:0)+"%"}
+function penalty(m){t-=12;note("❌ "+m+" The water rose!");hud();if(t<=0)lose()}
+function on(sel,fn){document.querySelectorAll(sel).forEach(b=>b.onclick=()=>live&&fn(b))}
+function lesson(m){screen(`<h2>✅ Solved!</h2><p>${m}</p><button id="next">Next room ▶</button>`);live=false;$("next").onclick=()=>{live=true;rooms[level++]();hud()}}
+function hint(text){const b=$("hint");b.onclick=()=>{t-=8;hints++;note("💡 "+text);hud();if(t<=0)lose()}}
+const rooms=[
+function power(){
+ screen(`<h2>Hall: cut the power</h2><p>The main switch box has a 3-digit lock. You are standing on a dry step.</p>
+ <div class="grid"><button data-c="🕘 The wall clock stopped at 7 o'clock. Under it: 'FIRST'."><span class="big">🕰️</span>Clock</button>
+ <button data-c="🖼️ Family photo: count the people. There are 4. Behind it: 'SECOND'."><span class="big">🖼️</span>Photo</button>
+ <button data-c="📅 Calendar: the date 2 is circled. It says 'LAST'."><span class="big">📅</span>Calendar</button></div>
+ <input id="code" inputmode="numeric" maxlength="3" aria-label="3 digit code"> <button id="ok">Unlock</button> <button id="hint">💡 Hint</button>`);
+ on("[data-c]",b=>note(b.dataset.c));
+ on("#ok",()=>$("code").value==="742"?lesson("Switch off the mains early, and only if you are dry and it is safe. Never touch switches while standing in water."):penalty("Wrong code."));
+ hint("Read the clues in the order FIRST, SECOND, LAST.");
+},
+function bag(){
+ const items=[["💊","Medicines",1],["📄","ID documents",1],["💧","Drinking water",1],["🔦","Torch",1],["🔋","Power bank",1],["📺","Television",0],["🎮","Game console",0],["🛋️","Cushion",0],["👠","Heels",0]];
+ items.sort(()=>Math.random()-.5);
+ screen(`<h2>Kitchen: pack the go-bag</h2><p>The bag holds exactly 5 things. Choose what keeps you alive.</p>
+ <div class="grid">${items.map(x=>`<button data-k="${x[2]}"><span class="big">${x[0]}</span>${x[1]}</button>`).join("")}</div><button id="ok">Zip the bag</button> <button id="hint">💡 Hint</button>`);
+ on("[data-k]",b=>b.classList.toggle("on"));
+ on("#ok",()=>{const s=[...document.querySelectorAll(".on")];s.length===5&&s.every(b=>b.dataset.k==="1")?lesson("Keep an emergency bag ready: medicines, documents, water, light and power."):penalty("That bag will not keep you safe.")});
+ hint("Think health, identity, thirst, light and phone.");
+},
+function call(){
+ screen(`<h2>Bedroom: call for help</h2><p>Phone battery 3%. A torn sticker says:</p>
+ <p><b>India's emergency number</b><br>Digit 1 = number of suns in our sky<br>Digit 2 = same as digit 1<br>Digit 3 = digit 1 + digit 2</p>
+ <input id="code" inputmode="numeric" maxlength="3" aria-label="emergency number"> <button id="ok">📞 Call</button> <button id="hint">💡 Hint</button>`);
+ on("#ok",()=>$("code").value==="112"?lesson("112 is India's single emergency number. Tell them your place, how many people, and anyone who needs urgent help."):penalty("No answer at that number."));
+ hint("We have only one sun. Then add the first two digits.");
+},
+function sos(){
+ let s="";
+ screen(`<h2>Terrace: signal the rescue boat</h2><p>A boat is nearby. Flash <b>SOS</b> with your torch.<br>A note says: S = three short, O = three long.</p>
+ <p id="seq" style="font-size:30px;min-height:40px"></p>
+ <div class="grid"><button data-s="•"><span class="big">•</span>Short</button><button data-s="—"><span class="big">—</span>Long</button></div>
+ <button id="clr">Clear</button> <button id="ok">Send</button> <button id="hint">💡 Hint</button>`);
+ const show=()=>$("seq").textContent=s;
+ on("[data-s]",b=>{if(s.length<9){s+=b.dataset.s;show()}});
+ on("#clr",()=>{s="";show()});
+ on("#ok",()=>s==="•••———•••"?win():penalty("The boat did not understand."));
+ hint("S, then O, then S again.");
+}];
+function start(){t=TIME;level=0;hints=0;live=true;rooms[level++]();hud()}
+function end(title,msg){live=false;screen(`<h2>${title}</h2><p>${msg}</p><p>In a flood: move to higher ground, avoid walking or driving through flood water, and follow official alerts.</p><button id="again">🔁 Play</button>`);$("again").onclick=start;hud()}
+function win(){end("🚤 Rescued!",`You escaped with ${Math.ceil(t)} seconds left and used ${hints} hint(s).`)}
+function lose(){end("🌊 The water won","Try again. Read every clue and act in the right order.")}
+setInterval(()=>{if(!live)return;t--;hud();if(t<=0)lose()},1000);
+screen(`<h2>🌧️ Night. The river has broken its bank.</h2><p>Water is entering your house. Solve 4 rooms and reach the rescue boat.</p><p>Wrong answers and hints cost time.</p><button id="again">▶ Start</button>`);
+$("again").onclick=start;
+</script>
+</body>
+</html>
