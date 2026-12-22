@@ -221,7 +221,10 @@ function lose(){t=0;end("🌊 The water won","Look closely at every room and try
 setInterval(()=>{if(!live)return;t--;hud();if(t<=0)lose()},1000);
 $("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"🔇":"🔊"};
 room(0x1e3a5f,0x3b2415);windowAt(0,2.9,-2.98);text("RISING WATER",90,0,1.9,-2.9,scene,"#e0f2fe","#0000",4,.7);
-panel(`<p>Night. The river has broken its bank. Escape through 4 rooms in 3D.</p><button id="again">▶ Start</button>`);
+panel(`<p><b>Flood! Water is filling your house. Escape before it wins (4 minutes).</b></p>
+<p>👆 Tap things to see clues &nbsp; ↔ Drag to look around</p>
+<p>1. Find the code and cut the power<br>2. Pack 5 useful things<br>3. Call the emergency number<br>4. Flash SOS to the rescue boat</p>
+<p>Wrong answer = water rises. Stuck? Press Hint.</p><button id="again">▶ Start</button>`);
 $("again").onclick=start;
 window.game={hots:()=>hots,camera,set:v=>{t=v;hud()},THREE};
 </script>
